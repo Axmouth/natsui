@@ -64,6 +64,10 @@ doctor parses configuration and files without contacting the server. healthcheck
 
 The usual natsui login command also works over verified native TLS when a dashboard access key is configured. Its socket always connects to loopback, even when the public hostname resolves elsewhere or uses a different published port. NATS-only deployments continue to use the browser sign-in form.
 
+## Key exchange
+
+Every TLS connection natsui makes or accepts uses rustls with the aws-lc-rs provider: the dashboard's HTTPS listener, NATS connections, HTTP monitoring and OIDC requests. It offers the X25519MLKEM768 post-quantum hybrid key exchange first. Peers without it, such as older browsers or NATS servers built with Go before 1.24, fall back to X25519 or another classical group. No setting is needed.
+
 ## Native binary settings
 
 Set these environment variables in the service definition before starting the binary:

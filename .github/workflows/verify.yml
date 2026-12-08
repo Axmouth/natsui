@@ -34,6 +34,10 @@ jobs:
         shell: bash
         run: |
           cargo fmt --check
+          # ring has no post-quantum key exchange. aws-lc-rs must stay the only rustls provider.
+          if cargo tree --locked -i ring --target all -e normal,build --prefix none 2>/dev/null | grep -q '^ring '; then
+            echo "ring is a dependency again. Find it with: cargo tree -i ring --target all"; exit 1
+          fi
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked -- --include-ignored
           node scripts/test-ui-contract.mjs

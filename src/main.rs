@@ -4,6 +4,7 @@ mod backlog;
 mod base_path;
 mod buckets;
 mod connection;
+mod crypto;
 mod deployment;
 mod doctor;
 mod editing;
@@ -63,6 +64,7 @@ struct App {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    crypto::install();
     let args: Vec<String> = std::env::args().collect();
     if matches!(
         args.get(1).map(String::as_str),
