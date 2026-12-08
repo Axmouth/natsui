@@ -51,7 +51,7 @@ fn secret(path: &str) -> Result<String, Box<dyn std::error::Error>> {
     Ok(value)
 }
 fn http_client() -> reqwest::ClientBuilder {
-    reqwest::Client::builder()
+    crate::crypto::http_client()
         .timeout(Duration::from_secs(3))
         .connect_timeout(Duration::from_secs(2))
         .redirect(reqwest::redirect::Policy::none())

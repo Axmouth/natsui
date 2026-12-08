@@ -126,7 +126,7 @@ pub fn initialize(auth: &auth::Auth) -> Result<(), Box<dyn std::error::Error>> {
                 Ok(ClientSecret::new(secret))
             })
             .transpose()?;
-        let mut http = reqwest::Client::builder()
+        let mut http = crate::crypto::http_client()
             .timeout(Duration::from_secs(10))
             .connect_timeout(Duration::from_secs(5))
             .redirect(reqwest::redirect::Policy::none())

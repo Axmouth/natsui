@@ -6,6 +6,12 @@ pub fn install() {
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 }
 
+// reqwest without its ring feature panics with "No provider set" when no process default exists.
+pub fn http_client() -> reqwest::ClientBuilder {
+    install();
+    reqwest::Client::builder()
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

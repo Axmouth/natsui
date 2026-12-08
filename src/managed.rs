@@ -72,7 +72,7 @@ pub fn initialize() -> Result<(), Box<dyn std::error::Error>> {
             if token.len() != 64 || !token.bytes().all(|b| b.is_ascii_hexdigit()) {
                 return Err("Invalid managed controller token".into());
             }
-            let mut builder = reqwest::Client::builder()
+            let mut builder = crate::crypto::http_client()
                 .no_proxy()
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(Duration::from_secs(30));
