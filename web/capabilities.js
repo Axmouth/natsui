@@ -97,13 +97,10 @@ const NatsuiAccess = (() => {
       ].map(([label, name]) => button(label, { action: name, stream, sequence }, action(name, stream))).filter(Boolean) : []));
     }
   }
+  const unreachable = (entry) => entry.id === 'node_metrics' && entry.reachable === false;
   function status(entry) {
     if (entry.granted === null) return 'Unknown';
-    if (!entry.granted) return 'Not granted';
-    if (entry.id === 'node_metrics' && entry.reachable === false) return 'Granted, no server answered';
-    if (entry.imported === false) return 'Granted, not shared by the owning account';
-    if (entry.write && !writes()) return 'Granted, writes off in natsui';
-    return 'Available';
+    return entry.granted && entry.imported !== false && !unreachable(entry) && !(entry.write && !writes()) ? 'Yes' : 'No';
   }
   function requirement(entry) {
     const host = element('span');
@@ -111,10 +108,11 @@ const NatsuiAccess = (() => {
       if (i) host.append(', ');
       host.append(element('code', subject));
     });
-    if (entry.id === 'node_metrics' && entry.reachable === false) host.append(element('span', 'System account export and an import into this account', 'secondary'));
-    if (entry.imported === false) host.append(element('span', "An export of this request from the owning account and a matching import here. Shared streams usually export reads and consumer creation only", 'secondary'));
-    if (entry.write && !writes()) host.append(element('span', 'NATSUI_ALLOW_WRITES=1 on the dashboard', 'secondary'));
-    if (!entry.needs.length) host.append(element('span', 'The stream captures no subjects', 'secondary'));
+    const note = (text) => host.append(element('span', text, 'secondary'));
+    if (entry.granted && unreachable(entry)) note('Allowed by this login, but no server answered. Needs a system account export and an import into this account');
+    if (entry.granted && entry.imported === false) note('Allowed by this login, but the owning account does not share this request with this account');
+    if (entry.granted && entry.write && !writes()) note('Allowed by this login, but writes are off in this dashboard. Set NATSUI_ALLOW_WRITES=1 to enable them');
+    if (!entry.needs.length) note('The stream captures no subjects');
     return host;
   }
   const holder = (child) => {
@@ -126,11 +124,11 @@ const NatsuiAccess = (() => {
     return entries.map((entry) => {
       const [label, note] = catalog[entry.id] || [entry.id, ''];
       const state = status(entry);
-      const badge = element('span', state, `badge ${state === 'Available' ? 'good' : state === 'Unknown' ? '' : 'warn'}`);
+      const badge = element('span', state, `badge ${state === 'Yes' ? 'good' : state === 'Unknown' ? '' : 'warn'}`);
       return [cell(label), holder(badge), holder(requirement(entry)), cell(note)];
     });
   }
-  const heads = [['Capability'], ['Status'], ['Publish grants'], ['Consider']];
+  const heads = [['Capability'], ['Can do'], ['Publish grants'], ['Consider']];
   function capabilityTable(entries) {
     const wrap = element('div', null, 'table-wrap');
     wrap.append(table(heads, rows(entries)));
@@ -154,7 +152,7 @@ const NatsuiAccess = (() => {
       parts.push(
         element(
           'p',
-          "How this is checked: at sign-in the dashboard requests $SYS.REQ.USER.INFO, and NATS replies with this login's publish allow and deny lists. Each capability's subjects are matched against those lists with NATS wildcard rules. A denial always wins, and a wildcard requirement needs one grant that covers it. No request is sent to test a grant, except one node metrics request at sign-in to confirm a server answers. Grants cannot show what another account shares. On a stream reached only through shared reads, removals and consumer pauses are not offered, because such shares rarely include them. The lists are read once per sign-in, so sign in again after changing permissions. NATS still decides every request.",
+          "How this is checked: at sign-in the dashboard requests $SYS.REQ.USER.INFO, and NATS replies with this login's publish allow and deny lists. Each capability's subjects are matched against those lists with NATS wildcard rules. A denial always wins, and a wildcard requirement needs one grant that covers it. No request is sent to test a grant, except one node metrics request at sign-in to confirm a server answers. Grants cannot show what another account shares. On a stream reached only through shared reads, removals and consumer pauses show as not possible, because such shares rarely include them. The lists are read once per sign-in, so sign in again after changing permissions. NATS still decides every request.",
         ),
       );
     if (!writes()) parts.push(element('p', 'Write capabilities also need NATSUI_ALLOW_WRITES=1 on this dashboard.'));
